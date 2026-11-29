@@ -64,8 +64,8 @@ function init(){
  }
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
-const speeds=[0,0.1,0.5,1,2,5,10,100];
-let speedIndex=3, elapsed=0, displayedSecond=-1;
+const speeds=[0,0.1,0.5,1,2,5,10,100], timeEaseTime=.45;
+let speedIndex=3, effectiveSpeed=speeds[speedIndex], elapsed=0, displayedSecond=-1;
 const speedDisplay=document.querySelector('#pulsar-speed');
 const timeDisplay=document.querySelector('#pulsar-time');
 function changeSpeed(direction){
@@ -87,7 +87,7 @@ window.addEventListener('keydown',e=>{
  if(screen.classList.contains('hidden')||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key==='['||e.key===']'){e.preventDefault();changeSpeed(e.key===']'?1:-1)}
 });
-function animate(now){if(screen.classList.contains('hidden'))return; const dt=last===undefined?0:Math.min((now-last)/1000,.1);last=now;const simulatedDt=dt*speeds[speedIndex];elapsed+=simulatedDt;updateClock();star.rotation.y+=simulatedDt*.45;radiationMaterial.uniforms.time.value+=simulatedDt;controls.update();if(zoomTarget!==undefined){zoomOffset.copy(camera.position).sub(controls.target);const distance=zoomOffset.length();const nextDistance=Math.exp(THREE.MathUtils.lerp(Math.log(distance),Math.log(zoomTarget),1-Math.exp(-dt/zoomEaseTime)));camera.position.copy(controls.target).addScaledVector(zoomOffset,nextDistance/distance)}renderer.render(scene,camera);frame=requestAnimationFrame(animate)}
+function animate(now){if(screen.classList.contains('hidden'))return; const dt=last===undefined?0:Math.min((now-last)/1000,.1);last=now;const targetSpeed=speeds[speedIndex], timeDecay=Math.exp(-dt/timeEaseTime);const simulatedDt=targetSpeed*dt+(effectiveSpeed-targetSpeed)*timeEaseTime*(1-timeDecay);effectiveSpeed=targetSpeed+(effectiveSpeed-targetSpeed)*timeDecay;elapsed+=simulatedDt;updateClock();star.rotation.y+=simulatedDt*.45;radiationMaterial.uniforms.time.value+=simulatedDt;controls.update();if(zoomTarget!==undefined){zoomOffset.copy(camera.position).sub(controls.target);const distance=zoomOffset.length();const nextDistance=Math.exp(THREE.MathUtils.lerp(Math.log(distance),Math.log(zoomTarget),1-Math.exp(-dt/zoomEaseTime)));camera.position.copy(controls.target).addScaledVector(zoomOffset,nextDistance/distance)}renderer.render(scene,camera);frame=requestAnimationFrame(animate)}
 document.querySelector('#launch-pulsar').addEventListener('click',()=>{document.querySelector('#home').classList.add('hidden');screen.classList.remove('hidden');if(!renderer)init();last=undefined;frame=requestAnimationFrame(animate)});
 document.querySelector('#pulsar-back').addEventListener('click',()=>{cancelAnimationFrame(frame);touchPoints.clear();pinchDistance=undefined;screen.classList.add('hidden');document.querySelector('#home').classList.remove('hidden')});
 
