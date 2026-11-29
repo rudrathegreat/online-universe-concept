@@ -3,13 +3,23 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const screen=document.querySelector('#pulsar');
 let renderer, scene, camera, controls, star, field, frame, last, radiationMaterial;
+let zoomTarget, pinchDistance;
+const touchPoints=new Map(), zoomEaseTime=.18, zoomOffset=new THREE.Vector3();
+function changeZoom(factor){const distance=camera.position.distanceTo(controls.target);zoomTarget=THREE.MathUtils.clamp((zoomTarget??distance)*factor,controls.minDistance,controls.maxDistance)}
+function setupZoom(){
+ const canvas=renderer.domElement; controls.enableZoom=false;
+ canvas.addEventListener('wheel',e=>{if(!controls.enabled)return;e.preventDefault();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);changeZoom(Math.exp(THREE.MathUtils.clamp(delta,-500,500)*.001))},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});pinchDistance=undefined});
+ canvas.addEventListener('pointermove',e=>{if(!controls.enabled||!touchPoints.has(e.pointerId))return;touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPoints.size!==2){pinchDistance=undefined;return}const [a,b]=touchPoints.values();const distance=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance&&distance)changeZoom(pinchDistance/distance);pinchDistance=distance});
+ const endTouch=e=>{touchPoints.delete(e.pointerId);pinchDistance=undefined};canvas.addEventListener('pointerup',endTouch);canvas.addEventListener('pointercancel',endTouch);
+}
 function init(){
  renderer=new THREE.WebGLRenderer({canvas:document.querySelector('#pulsar-scene'),antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
  scene=new THREE.Scene(); scene.background=new THREE.Color(0x080b12);
  new THREE.TextureLoader().load('eso0932a.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;scene.background=t;scene.backgroundIntensity=.3});
  camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100); camera.position.set(6,4,9);
- controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.minDistance=3; controls.maxDistance=25;
+ controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.minDistance=3; controls.maxDistance=25; setupZoom();
  scene.add(new THREE.AmbientLight(0x789bc8,1.5)); const light=new THREE.PointLight(0xb9eaff,80); light.position.set(3,4,5); scene.add(light);
  star=new THREE.Group(); scene.add(star);
  const surfaceTexture=new THREE.TextureLoader().load('pulsar-texture.png',t=>{const canvas=document.createElement('canvas');canvas.width=t.image.width;canvas.height=t.image.height;const ctx=canvas.getContext('2d');ctx.filter='saturate(10%)';ctx.drawImage(t.image,0,0);t.image=canvas;t.needsUpdate=true}); surfaceTexture.colorSpace=THREE.SRGBColorSpace;
@@ -54,9 +64,9 @@ function init(){
  }
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
-function animate(now){if(screen.classList.contains('hidden'))return; const dt=last===undefined?0:Math.min((now-last)/1000,.1);last=now;star.rotation.y+=dt*.45;radiationMaterial.uniforms.time.value+=dt;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(animate)}
+function animate(now){if(screen.classList.contains('hidden'))return; const dt=last===undefined?0:Math.min((now-last)/1000,.1);last=now;star.rotation.y+=dt*.45;radiationMaterial.uniforms.time.value+=dt;controls.update();if(zoomTarget!==undefined){zoomOffset.copy(camera.position).sub(controls.target);const distance=zoomOffset.length();const nextDistance=Math.exp(THREE.MathUtils.lerp(Math.log(distance),Math.log(zoomTarget),1-Math.exp(-dt/zoomEaseTime)));camera.position.copy(controls.target).addScaledVector(zoomOffset,nextDistance/distance)}renderer.render(scene,camera);frame=requestAnimationFrame(animate)}
 document.querySelector('#launch-pulsar').addEventListener('click',()=>{document.querySelector('#home').classList.add('hidden');screen.classList.remove('hidden');if(!renderer)init();last=undefined;frame=requestAnimationFrame(animate)});
-document.querySelector('#pulsar-back').addEventListener('click',()=>{cancelAnimationFrame(frame);screen.classList.add('hidden');document.querySelector('#home').classList.remove('hidden')});
+document.querySelector('#pulsar-back').addEventListener('click',()=>{cancelAnimationFrame(frame);touchPoints.clear();pinchDistance=undefined;screen.classList.add('hidden');document.querySelector('#home').classList.remove('hidden')});
 
 
 
