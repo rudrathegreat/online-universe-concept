@@ -15,7 +15,7 @@ function init(){
  const surfaceTexture=new THREE.TextureLoader().load('pulsar-texture.png',t=>{const canvas=document.createElement('canvas');canvas.width=t.image.width;canvas.height=t.image.height;const ctx=canvas.getContext('2d');ctx.filter='saturate(10%)';ctx.drawImage(t.image,0,0);t.image=canvas;t.needsUpdate=true}); surfaceTexture.colorSpace=THREE.SRGBColorSpace;
  const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshStandardMaterial({map:surfaceTexture,emissive:0xffffff,emissiveMap:surfaceTexture,emissiveIntensity:2,roughness:.55})); star.add(sphere);
  field=new THREE.Group(); field.rotation.z=.35; star.add(field);
- // Particle streams share the tilted magnetic axis and rotate with the star.
+ // Particles keep the direction of the magnetic axis when they were emitted.
  const particleCount=20000;
  const particleData=new Float32Array(particleCount*3);
  for(let i=0;i<particleCount;i++){
@@ -30,9 +30,13 @@ function init(){
   vertexShader:`uniform float time; varying float vFade;
    void main(){
     float direction=position.x<0.5 ? 1.0 : -1.0;
-    float progress=fract(position.x*2.0+time*0.45);
+    float progress=fract(position.x*2.0+time*0.16);
     float radius=(0.06+progress*0.5)*position.z;
     vec3 p=vec3(cos(position.y)*radius,direction*(1.0+progress*8.0),sin(position.y)*radius);
+    float tilt=0.35;
+    p=vec3(cos(tilt)*p.x-sin(tilt)*p.y,sin(tilt)*p.x+cos(tilt)*p.y,p.z);
+    float launchAngle=(time-progress/0.16)*0.45;
+    p=vec3(cos(launchAngle)*p.x+sin(launchAngle)*p.z,p.y,-sin(launchAngle)*p.x+cos(launchAngle)*p.z);
     vec4 viewPosition=modelViewMatrix*vec4(p,1.0);
     gl_Position=projectionMatrix*viewPosition;
     gl_PointSize=clamp(80.0/-viewPosition.z,4.0,20.0);
@@ -40,7 +44,9 @@ function init(){
    }`,
   fragmentShader:`varying float vFade; void main(){float distanceFromCenter=length(gl_PointCoord-0.5);float core=1.0-smoothstep(0.0,0.13,distanceFromCenter);float halo=pow(max(0.0,1.0-distanceFromCenter*2.0),1.7);gl_FragColor=vec4(mix(vec3(0.35,0.75,1.0),vec3(0.9,1.0,1.0),core),max(core,halo*0.6)*vFade);}`
  });
- field.add(new THREE.Points(particleGeometry,radiationMaterial));
+ const radiation=new THREE.Points(particleGeometry,radiationMaterial);
+ radiation.frustumCulled=false;
+ scene.add(radiation);
  for(let a=0;a<16;a++) for(const extent of [1.8,2.6,3.5,4.5]){
   const pts=[]; const start=Math.asin(Math.sqrt(1/extent));
   for(let j=0;j<=120;j++){const theta=start+(Math.PI-2*start)*j/120; const r=extent*Math.sin(theta)**2; const phi=a*Math.PI*2/16; pts.push(new THREE.Vector3(r*Math.sin(theta)*Math.cos(phi),r*Math.cos(theta),r*Math.sin(theta)*Math.sin(phi)))}
