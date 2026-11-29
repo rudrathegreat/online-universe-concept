@@ -26,7 +26,7 @@ function init(){
  const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshStandardMaterial({map:surfaceTexture,emissive:0xffffff,emissiveMap:surfaceTexture,emissiveIntensity:2,roughness:.55})); star.add(sphere);
  field=new THREE.Group(); field.rotation.z=.35; star.add(field);
  // Particles keep the direction of the magnetic axis when they were emitted.
- const particleCount=20000;
+ const particleCount=40000;
  const particleData=new Float32Array(particleCount*3);
  for(let i=0;i<particleCount;i++){
   particleData[i*3]=Math.random();
@@ -49,7 +49,7 @@ function init(){
     p=vec3(cos(launchAngle)*p.x+sin(launchAngle)*p.z,p.y,-sin(launchAngle)*p.x+cos(launchAngle)*p.z);
     vec4 viewPosition=modelViewMatrix*vec4(p,1.0);
     gl_Position=projectionMatrix*viewPosition;
-    gl_PointSize=clamp(80.0/-viewPosition.z,4.0,20.0);
+    gl_PointSize=clamp(132.0/-viewPosition.z,6.6,33.0);
     vFade=1.0-smoothstep(0.7,1.0,progress);
    }`,
   fragmentShader:`varying float vFade; void main(){float distanceFromCenter=length(gl_PointCoord-0.5);float core=1.0-smoothstep(0.0,0.13,distanceFromCenter);float halo=pow(max(0.0,1.0-distanceFromCenter*2.0),1.7);gl_FragColor=vec4(mix(vec3(0.35,0.75,1.0),vec3(0.9,1.0,1.0),core),max(core,halo*0.6)*vFade);}`
