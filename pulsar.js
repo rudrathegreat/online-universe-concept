@@ -15,6 +15,19 @@ function init(){
  const surfaceTexture=new THREE.TextureLoader().load('pulsar-texture.png',t=>{const canvas=document.createElement('canvas');canvas.width=t.image.width;canvas.height=t.image.height;const ctx=canvas.getContext('2d');ctx.filter='saturate(10%)';ctx.drawImage(t.image,0,0);t.image=canvas;t.needsUpdate=true}); surfaceTexture.colorSpace=THREE.SRGBColorSpace;
  const sphere=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshStandardMaterial({map:surfaceTexture,emissive:0xffffff,emissiveMap:surfaceTexture,emissiveIntensity:2,roughness:.55})); star.add(sphere);
  field=new THREE.Group(); field.rotation.z=.35; star.add(field);
+ // The beams share the tilted magnetic axis and rotate with the star.
+ const beamGeometry=new THREE.CylinderGeometry(1.15,.08,5,48,1,true);
+ const beamMaterial=new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending,
+  vertexShader:`varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec2 vUv; void main(){float fade=pow(1.0-vUv.y,1.5);gl_FragColor=vec4(0.35,0.75,1.0,fade*0.22);}`
+ });
+ for(const direction of [1,-1]){
+  const beam=new THREE.Mesh(beamGeometry,beamMaterial);
+  beam.position.y=direction*3.5;
+  if(direction<0) beam.rotation.z=Math.PI;
+  field.add(beam);
+ }
  for(let a=0;a<16;a++) for(const extent of [1.8,2.6,3.5,4.5]){
   const pts=[]; const start=Math.asin(Math.sqrt(1/extent));
   for(let j=0;j<=120;j++){const theta=start+(Math.PI-2*start)*j/120; const r=extent*Math.sin(theta)**2; const phi=a*Math.PI*2/16; pts.push(new THREE.Vector3(r*Math.sin(theta)*Math.cos(phi),r*Math.cos(theta),r*Math.sin(theta)*Math.sin(phi)))}
