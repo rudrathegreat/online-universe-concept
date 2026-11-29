@@ -40,12 +40,12 @@ function init(){
   vertexShader:`uniform float time; varying float vFade;
    void main(){
     float direction=position.x<0.5 ? 1.0 : -1.0;
-    float progress=fract(position.x*2.0+time*0.16);
-    float radius=(0.06+progress*0.5)*position.z;
-    vec3 p=vec3(cos(position.y)*radius,direction*(1.0+progress*8.0),sin(position.y)*radius);
+    float progress=fract(position.x*2.0+time*0.053333335);
+    float radius=(0.1+progress*0.7)*position.z;
+    vec3 p=vec3(cos(position.y)*radius,direction*(1.0+progress*24.0),sin(position.y)*radius);
     float tilt=0.35;
     p=vec3(cos(tilt)*p.x-sin(tilt)*p.y,sin(tilt)*p.x+cos(tilt)*p.y,p.z);
-    float launchAngle=(time-progress/0.16)*0.45;
+    float launchAngle=(time-progress/0.053333335)*0.45;
     p=vec3(cos(launchAngle)*p.x+sin(launchAngle)*p.z,p.y,-sin(launchAngle)*p.x+cos(launchAngle)*p.z);
     vec4 viewPosition=modelViewMatrix*vec4(p,1.0);
     gl_Position=projectionMatrix*viewPosition;
