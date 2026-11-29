@@ -31,14 +31,14 @@ function init(){
    void main(){
     float direction=position.x<0.5 ? 1.0 : -1.0;
     float progress=fract(position.x*2.0+time*0.45);
-    float radius=(0.08+progress*1.07)*position.z;
-    vec3 p=vec3(cos(position.y)*radius,direction*(1.0+progress*5.0),sin(position.y)*radius);
+    float radius=(0.06+progress*0.5)*position.z;
+    vec3 p=vec3(cos(position.y)*radius,direction*(1.0+progress*8.0),sin(position.y)*radius);
     vec4 viewPosition=modelViewMatrix*vec4(p,1.0);
     gl_Position=projectionMatrix*viewPosition;
-    gl_PointSize=clamp(24.0/-viewPosition.z,1.5,6.0);
+    gl_PointSize=clamp(70.0/-viewPosition.z,4.0,18.0);
     vFade=1.0-smoothstep(0.7,1.0,progress);
    }`,
-  fragmentShader:`varying float vFade; void main(){float glow=1.0-smoothstep(0.0,0.5,length(gl_PointCoord-0.5));gl_FragColor=vec4(0.65,0.9,1.0,glow*vFade*0.9);}`
+  fragmentShader:`varying float vFade; void main(){float distanceFromCenter=length(gl_PointCoord-0.5);float core=1.0-smoothstep(0.0,0.13,distanceFromCenter);float halo=pow(max(0.0,1.0-distanceFromCenter*2.0),2.0);gl_FragColor=vec4(mix(vec3(0.25,0.65,1.0),vec3(0.9,1.0,1.0),core),max(core,halo*0.6)*vFade);}`
  });
  field.add(new THREE.Points(particleGeometry,radiationMaterial));
  for(let a=0;a<16;a++) for(const extent of [1.8,2.6,3.5,4.5]){
