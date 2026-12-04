@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadStarfield } from './starfield.js';
 
 const screen=document.querySelector('#pulsar');
 let renderer, scene, camera, controls, star, field, frame, last, radiationMaterial;
@@ -17,7 +18,7 @@ function init(){
  renderer=new THREE.WebGLRenderer({canvas:document.querySelector('#pulsar-scene'),antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
  scene=new THREE.Scene(); scene.background=new THREE.Color(0x080b12);
- new THREE.TextureLoader().load('eso0932a.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;scene.background=t;scene.backgroundIntensity=.3});
+ loadStarfield(scene);
  camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100); camera.position.set(6,4,9);
  controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.minDistance=3; controls.maxDistance=25; setupZoom();
  scene.add(new THREE.AmbientLight(0x789bc8,1.5)); const light=new THREE.PointLight(0xb9eaff,80); light.position.set(3,4,5); scene.add(light);
