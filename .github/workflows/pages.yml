@@ -1,0 +1,53 @@
+name: Deploy Orbital to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare site with the full 8K panorama
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp -- ./*.html ./*.css ./*.js ./*.jpg ./*.png ./*.webp starmap_2020_4k.exr _site/
+
+          # NASA publishes the exact original referenced by the repository's LFS pointer.
+          panorama=starmap_2020_8k.exr
+          checksum=$(git show "HEAD:$panorama" | sed -n 's/^oid sha256://p')
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            --output "_site/$panorama" \
+            "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004800/a004851/$panorama"
+          printf '%s  %s\n' "$checksum" "_site/$panorama" | sha256sum --check --strict
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
